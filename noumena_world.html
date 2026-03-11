@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Noumena World — Knowledge Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#050510;--bg2:#0a0f24;--bg3:#111833;
+  --physics:#00E5CC;--math:#FF4D8D;--chemistry:#B07DFF;--realworld:#FFB020;--biology:#40E882;
+  --cream:#F0EDE6;--muted:#5a7089;--border:rgba(255,255,255,0.06);
+  --glass:rgba(10,15,36,0.85);--glass2:rgba(10,15,36,0.92);
+}
+body{background:var(--bg);color:var(--cream);font-family:'DM Sans',sans-serif;overflow:hidden;height:100vh;width:100vw}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input{font-family:inherit}
+
+/* NAV */
+#nav{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:center;padding:12px 28px;
+  background:linear-gradient(180deg,rgba(5,5,16,0.95) 60%,transparent);pointer-events:auto}
+#nav-logo{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;letter-spacing:4px;cursor:pointer}
+#nav-logo span{color:var(--physics);font-weight:400;font-size:12px;letter-spacing:2px;margin-left:8px}
+.nav-links{display:flex;gap:6px;margin-left:auto}
+.nav-link{padding:6px 16px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:1.2px;
+  text-transform:uppercase;transition:all 0.3s;border:1px solid transparent;opacity:0.5}
+.nav-link:hover,.nav-link.active{opacity:1;border-color:rgba(255,255,255,0.1);background:rgba(255,255,255,0.03)}
+
+/* VIEWS */
+.view{position:fixed;top:0;left:0;right:0;bottom:0;opacity:0;transition:opacity 0.5s ease;pointer-events:none;visibility:hidden}
+.view.active{opacity:1;pointer-events:auto;visibility:visible}
+
+/* HOME */
+#home-view{display:flex;flex-direction:column;align-items:center;justify-content:center}
+#home-canvas{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0}
+.home-content{position:relative;z-index:10;text-align:center}
+.home-title{font-family:'Space Grotesk',sans-serif;font-size:72px;font-weight:700;letter-spacing:12px;
+  background:linear-gradient(135deg,#fff 0%,var(--physics) 50%,var(--chemistry) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px}
+.home-sub{font-size:16px;color:var(--muted);font-weight:300;letter-spacing:2px;margin-bottom:60px}
+.home-cards{display:flex;gap:24px;justify-content:center}
+.home-card{width:200px;padding:32px 24px;border-radius:16px;background:var(--glass);
+  border:1px solid var(--border);cursor:pointer;transition:all 0.4s;text-align:center;position:relative;overflow:hidden}
+.home-card:hover{transform:translateY(-8px);border-color:rgba(255,255,255,0.12)}
+.home-card::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;
+  border-radius:50%;opacity:0;transition:opacity 0.4s}
+.home-card:nth-child(1)::before{background:radial-gradient(circle,rgba(0,229,204,0.08),transparent 60%)}
+.home-card:nth-child(2)::before{background:radial-gradient(circle,rgba(255,176,32,0.08),transparent 60%)}
+.home-card:nth-child(3)::before{background:radial-gradient(circle,rgba(176,125,255,0.08),transparent 60%)}
+.home-card:hover::before{opacity:1}
+.home-card-icon{font-size:32px;margin-bottom:16px;display:block}
+.home-card-title{font-size:14px;font-weight:600;letter-spacing:1px;margin-bottom:8px}
+.home-card-desc{font-size:11px;color:var(--muted);line-height:1.5}
+
+/* WORLD */
+#world-view{display:flex}
+#graph-area{flex:1;position:relative;overflow:hidden}
+#graph-area canvas{display:block}
+#world-top{position:absolute;top:60px;left:0;right:0;z-index:10;padding:0 24px;display:flex;align-items:center;gap:12px;pointer-events:none}
+#world-top>*{pointer-events:auto}
+#search-box{display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--border);
+  border-radius:12px;padding:8px 14px;width:280px;position:relative}
+#search-box input{background:none;border:none;color:var(--cream);font-size:13px;outline:none;width:100%}
+#search-box input::placeholder{color:var(--muted)}
+#search-results{position:absolute;top:100%;left:0;right:0;background:var(--glass2);border:1px solid var(--border);
+  border-radius:0 0 12px 12px;max-height:240px;overflow-y:auto;display:none;z-index:100}
+.search-item{padding:10px 14px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:8px;
+  border-bottom:1px solid var(--border);transition:background 0.2s}
+.search-item:hover{background:rgba(255,255,255,0.03)}
+.search-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+
+.filter-group{display:flex;gap:4px;flex-wrap:wrap}
+.filter-btn{padding:5px 12px;border-radius:16px;font-size:10px;font-weight:600;letter-spacing:0.8px;
+  border:1px solid var(--border);background:var(--glass);transition:all 0.2s;text-transform:uppercase}
+.filter-btn.active{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.15)}
+.filter-btn:hover{border-color:rgba(255,255,255,0.12)}
+
+#breadcrumb{font-size:11px;color:var(--muted);background:var(--glass);padding:6px 14px;border-radius:20px;
+  border:1px solid var(--border);margin-left:auto;white-space:nowrap}
+#breadcrumb .hl{color:var(--physics)}
+
+#legend{position:absolute;bottom:16px;left:24px;z-index:10;display:flex;gap:14px;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--muted)}
+.legend-dot{width:8px;height:8px;border-radius:50%}
+
+#progress-bar{position:absolute;bottom:50px;left:24px;z-index:10;background:var(--glass);
+  border:1px solid var(--border);border-radius:10px;padding:8px 14px;font-size:10px;color:var(--muted)}
+#progress-bar .bar{height:3px;background:rgba(255,255,255,0.06);border-radius:2px;margin-top:6px;width:160px}
+#progress-bar .fill{height:100%;background:var(--physics);border-radius:2px;transition:width 0.5s}
+
+#zoom-controls{position:absolute;bottom:16px;right:16px;z-index:10;display:flex;flex-direction:column;gap:4px}
+#zoom-controls button{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);
+  background:var(--glass);color:var(--cream);font-size:16px;display:flex;align-items:center;justify-content:center;
+  transition:border-color 0.2s}
+#zoom-controls button:hover{border-color:var(--physics)}
+
+#tooltip{position:fixed;z-index:300;pointer-events:none;background:var(--glass2);border:1px solid var(--border);
+  border-radius:10px;padding:10px 14px;max-width:220px;opacity:0;transition:opacity 0.15s}
+#tooltip.show{opacity:1}
+#tooltip .tt-name{font-size:12px;font-weight:600;margin-bottom:2px}
+#tooltip .tt-sub{font-size:10px;color:var(--muted)}
+#tooltip .tt-grade{font-size:10px;color:var(--muted);margin-top:2px}
+
+/* PANEL */
+#panel{width:380px;min-width:380px;background:linear-gradient(180deg,var(--bg2) 0%,var(--bg) 100%);
+  border-left:1px solid var(--border);display:flex;flex-direction:column;transform:translateX(100%);
+  transition:transform 0.35s cubic-bezier(0.4,0,0.2,1);z-index:20;position:relative}
+#panel.open{transform:translateX(0)}
+#panel-close{position:absolute;top:12px;right:12px;width:28px;height:28px;border-radius:50%;
+  border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:14px;
+  color:var(--muted);z-index:5;transition:all 0.2s}
+#panel-close:hover{border-color:var(--physics);color:var(--cream)}
+#panel-scroll{flex:1;overflow-y:auto;padding:20px}
+#panel-scroll::-webkit-scrollbar{width:4px}
+#panel-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.06);border-radius:2px}
+.p-header{margin-bottom:16px}
+.p-subject{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.p-dot{width:10px;height:10px;border-radius:50%}
+.p-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1.5px}
+.p-grade{font-size:10px;color:var(--muted);margin-left:auto;background:rgba(255,255,255,0.03);
+  padding:2px 10px;border-radius:10px;border:1px solid var(--border)}
+.p-title{font-size:22px;font-weight:700;line-height:1.2}
+.p-desc{font-size:13px;color:var(--muted);line-height:1.6;margin-top:8px}
+.p-mastery{display:flex;align-items:center;gap:8px;width:100%;padding:10px 14px;border-radius:8px;
+  font-size:12px;font-weight:500;transition:all 0.3s;border:1px solid;margin:12px 0 16px}
+.p-mastery.done{background:rgba(0,229,204,0.1);border-color:rgba(0,229,204,0.3);color:var(--physics)}
+.p-mastery.pending{background:var(--bg2);border-color:var(--border);color:var(--muted)}
+.tabs{display:flex;gap:4px;margin-bottom:16px;background:rgba(5,5,16,0.5);border-radius:10px;padding:3px}
+.tab{flex:1;padding:8px 0;border-radius:8px;font-size:11px;font-weight:600;text-transform:uppercase;
+  letter-spacing:1px;text-align:center;transition:all 0.2s;color:var(--muted)}
+.tab.active{background:var(--bg3);color:var(--cream)}
+.tab:hover:not(.active){color:var(--cream)}
+.tab-content{display:none}.tab-content.active{display:block}
+.card{background:rgba(5,5,16,0.4);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px}
+.card-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px;color:var(--muted)}
+.card-text{font-size:13px;line-height:1.6}
+.quiz-q{font-size:14px;line-height:1.5;margin-bottom:12px}
+.quiz-opt{display:block;width:100%;text-align:left;padding:10px 14px;border-radius:8px;border:1px solid var(--border);
+  font-size:12px;margin-bottom:6px;transition:all 0.2s;background:none;color:var(--cream)}
+.quiz-opt:hover{border-color:rgba(0,229,204,0.3);background:rgba(0,229,204,0.03)}
+.quiz-opt.correct{border-color:var(--physics);background:rgba(0,229,204,0.12);color:var(--physics)}
+.quiz-opt.wrong{border-color:var(--math);background:rgba(255,77,141,0.08);color:var(--math)}
+.quiz-opt:disabled{pointer-events:none}
+.quiz-feedback{font-size:12px;margin-top:10px;padding:10px;border-radius:8px;line-height:1.5}
+.conn-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;
+  background:rgba(5,5,16,0.3);border:1px solid var(--border);cursor:pointer;margin-bottom:6px;transition:all 0.2s}
+.conn-item:hover{border-color:rgba(0,229,204,0.2);background:rgba(0,229,204,0.03)}
+.conn-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.conn-name{font-size:12px;font-weight:500}
+.conn-sub{font-size:10px;color:var(--muted)}
+.conn-arrow{font-size:14px;color:var(--muted);margin-left:auto}
+.prereq-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.prereq-pill{padding:4px 12px;border-radius:16px;font-size:11px;cursor:pointer;border:1px solid;transition:all 0.2s}
+.prereq-pill.done{background:rgba(0,229,204,0.08);border-color:rgba(0,229,204,0.2);color:var(--physics)}
+.prereq-pill.pending{background:rgba(255,255,255,0.02);border-color:var(--border);color:var(--cream)}
+.prereq-pill:hover{border-color:rgba(0,229,204,0.4)}
+#panel-footer{padding:12px 20px;border-top:1px solid var(--border);text-align:center;font-size:10px;color:var(--muted);letter-spacing:1px}
+
+/* TEST VIEW */
+#test-view{display:flex;align-items:center;justify-content:center;padding-top:60px;overflow-y:auto}
+.test-container{width:700px;max-width:90vw}
+.test-setup{text-align:center}
+.test-title{font-size:28px;font-weight:700;margin-bottom:8px}
+.test-sub{font-size:14px;color:var(--muted);margin-bottom:32px}
+.test-grade-row{display:flex;gap:8px;justify-content:center;margin-bottom:24px}
+.test-grade-btn{width:56px;height:56px;border-radius:12px;border:1px solid var(--border);
+  font-size:18px;font-weight:600;transition:all 0.2s;background:var(--glass)}
+.test-grade-btn.active{border-color:var(--physics);background:rgba(0,229,204,0.1);color:var(--physics)}
+.test-grade-btn:hover{border-color:rgba(0,229,204,0.3)}
+.test-start{padding:12px 40px;border-radius:12px;background:linear-gradient(135deg,var(--physics),#00b8a3);
+  color:#050510;font-size:14px;font-weight:700;letter-spacing:1px;transition:all 0.2s;margin-top:16px}
+.test-start:hover{transform:scale(1.05)}
+.test-start:disabled{opacity:0.3;transform:none}
+.test-progress{height:3px;background:rgba(255,255,255,0.06);border-radius:2px;margin-bottom:24px}
+.test-progress-fill{height:100%;background:var(--physics);border-radius:2px;transition:width 0.4s}
+.test-q-num{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:16px}
+.test-question{font-size:20px;font-weight:500;line-height:1.5;margin-bottom:24px}
+.test-opt{display:block;width:100%;text-align:left;padding:14px 20px;border-radius:12px;
+  border:1px solid var(--border);font-size:14px;margin-bottom:8px;transition:all 0.2s;background:var(--glass)}
+.test-opt:hover{border-color:rgba(0,229,204,0.3);background:rgba(0,229,204,0.03)}
+.test-opt.correct{border-color:var(--physics);background:rgba(0,229,204,0.12);color:var(--physics)}
+.test-opt.wrong{border-color:var(--math);background:rgba(255,77,141,0.08);color:var(--math)}
+.test-results{text-align:center}
+.test-score{font-size:64px;font-weight:700;background:linear-gradient(135deg,var(--physics),var(--chemistry));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px}
+.test-score-label{font-size:14px;color:var(--muted);margin-bottom:32px}
+.result-mini-canvas{margin:0 auto 24px;border-radius:16px;border:1px solid var(--border);display:block}
+.insight-card{background:var(--glass);border:1px solid var(--border);border-radius:12px;padding:16px;
+  margin-bottom:12px;text-align:left}
+.insight-icon{font-size:18px;margin-bottom:8px;display:block}
+.insight-text{font-size:13px;line-height:1.5;color:var(--cream)}
+.insight-sub{font-size:11px;color:var(--muted);margin-top:4px}
+
+/* DASHBOARD */
+#dash-view{padding:80px 32px 32px;overflow-y:auto;height:100vh}
+.dash-title{font-size:28px;font-weight:700;margin-bottom:4px}
+.dash-sub{font-size:13px;color:var(--muted);margin-bottom:24px}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.stat-card{background:var(--glass);border:1px solid var(--border);border-radius:12px;padding:20px}
+.stat-value{font-size:32px;font-weight:700;margin-bottom:4px}
+.stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.dash-grid{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.dash-card{background:var(--glass);border:1px solid var(--border);border-radius:12px;padding:20px}
+.dash-card-title{font-size:14px;font-weight:600;margin-bottom:16px;letter-spacing:0.5px}
+.heatmap{display:grid;gap:2px}
+.heat-cell{border-radius:3px;min-height:18px;transition:all 0.2s;cursor:pointer;position:relative}
+.heat-cell:hover{transform:scale(1.3);z-index:2}
+.heat-label{font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.gap-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;margin-bottom:6px;
+  border:1px solid var(--border);background:rgba(255,77,141,0.03)}
+.gap-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.gap-name{font-size:12px;font-weight:500}
+.gap-reason{font-size:10px;color:var(--muted)}
+
+/* CHAT */
+#chat-btn{position:fixed;bottom:24px;right:24px;z-index:250;width:48px;height:48px;border-radius:50%;
+  background:linear-gradient(135deg,var(--physics),#00b8a3);display:flex;align-items:center;justify-content:center;
+  font-size:20px;box-shadow:0 4px 24px rgba(0,229,204,0.25);transition:transform 0.2s;cursor:pointer}
+#chat-btn:hover{transform:scale(1.1)}
+#chat-panel{position:fixed;bottom:84px;right:24px;z-index:240;width:360px;height:480px;
+  background:var(--glass2);border:1px solid var(--border);border-radius:16px;display:none;flex-direction:column;
+  backdrop-filter:blur(20px);overflow:hidden}
+#chat-panel.open{display:flex}
+#chat-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+#chat-header .dot{width:8px;height:8px;border-radius:50%;background:var(--physics);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+#chat-header .title{font-size:13px;font-weight:600}
+#chat-header .sub{font-size:10px;color:var(--muted);margin-left:auto}
+#chat-messages{flex:1;overflow-y:auto;padding:16px}
+#chat-messages::-webkit-scrollbar{width:3px}
+#chat-messages::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.05);border-radius:2px}
+.chat-msg{margin-bottom:12px;max-width:85%}
+.chat-msg.ai{margin-right:auto}
+.chat-msg.user{margin-left:auto;text-align:right}
+.chat-bubble{display:inline-block;padding:10px 14px;border-radius:12px;font-size:12px;line-height:1.5}
+.chat-msg.ai .chat-bubble{background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:12px 12px 12px 4px}
+.chat-msg.user .chat-bubble{background:rgba(0,229,204,0.1);border:1px solid rgba(0,229,204,0.2);border-radius:12px 12px 4px 12px}
+.typing-dots{display:flex;gap:4px;padding:10px 14px}
+.typing-dots span{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:typing 1.4s infinite}
+.typing-dots span:nth-child(2){animation-delay:0.2s}
+.typing-dots span:nth-child(3){animation-delay:0.4s}
+@keyframes typing{0%,60%,100%{opacity:0.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+#chat-input-area{padding:12px;border-top:1px solid var(--border);display:flex;gap:8px}
+#chat-input{flex:1;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;
+  padding:10px 14px;color:var(--cream);font-size:12px;outline:none}
+#chat-input::placeholder{color:var(--muted)}
+#chat-send{width:36px;height:36px;border-radius:10px;background:var(--physics);color:#050510;
+  display:flex;align-items:center;justify-content:center;font-size:16px;transition:transform 0.15s}
+#chat-send:hover{transform:scale(1.1)}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.06);border-radius:3px}
+
+/* JOURNEY TOGGLE */
+#journey-toggle{position:absolute;bottom:86px;left:24px;z-index:10;padding:6px 14px;border-radius:16px;
+  font-size:10px;font-weight:600;letter-spacing:0.8px;border:1px solid var(--border);background:var(--glass);
+  transition:all 0.2s;color:var(--muted);cursor:pointer;text-transform:uppercase}
+#journey-toggle.active{border-color:rgba(255,215,0,0.4);color:#FFD700;background:rgba(255,215,0,0.08);
+  box-shadow:0 0 12px rgba(255,215,0,0.15)}
+#journey-stats{font-size:10px;color:var(--muted);margin-top:4px}
+
+/* DASHBOARD V2 */
+.dash-section{margin-bottom:28px}
+.dash-section-title{font-size:16px;font-weight:600;margin-bottom:14px;letter-spacing:0.3px}
+.dash-two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.curiosity-card{background:var(--glass);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center}
+.style-card{background:var(--glass);border:1px solid var(--border);border-radius:12px;padding:24px}
+.style-icon{font-size:36px;margin-bottom:8px;display:block}
+.style-label{font-size:22px;font-weight:700;margin-bottom:4px}
+.style-desc{font-size:13px;color:var(--muted);line-height:1.6}
+.style-basis{font-size:10px;color:var(--muted);margin-top:12px;text-transform:uppercase;letter-spacing:1px}
+.cluster-item{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--glass);
+  border:1px solid var(--border);border-radius:10px;margin-bottom:8px}
+.cluster-info{flex:1}
+.cluster-title{font-size:12px;font-weight:500;margin-bottom:2px}
+.cluster-sub{font-size:10px;color:var(--muted)}
+.cluster-bar{flex:0 0 120px;height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden}
+.cluster-fill{height:100%;border-radius:3px;transition:width 0.5s}
+.cluster-pct{font-size:11px;font-weight:600;flex:0 0 40px;text-align:right}
+.bridge-item{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--glass);
+  border:1px solid var(--border);border-radius:8px;margin-bottom:6px;font-size:11px}
+.bridge-arrow{color:var(--muted);font-size:14px;flex-shrink:0}
+.narrative-card{background:var(--glass);border:1px solid var(--border);border-radius:12px;padding:20px;margin-top:24px}
+.narrative-text{font-size:14px;line-height:1.8;color:var(--cream)}
+.stat-card .stat-subtitle{font-size:10px;color:var(--muted);margin-top:2px}
+.timeline-card{background:var(--glass);border:1px solid var(--border);border-radius:12px;padding:20px}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="nav">
+  <div id="nav-logo" onclick="showView('home')">NOUMENA<span>WORLD</span></div>
+  <div class="nav-links">
+    <button class="nav-link" data-view="home" onclick="showView('home')">HOME</button>
+    <button class="nav-link active" data-view="world" onclick="showView('world')">EXPLORE</button>
+    <button class="nav-link" data-view="test" onclick="showView('test')">TEST</button>
+    <button class="nav-link" data-view="dash" onclick="showView('dash')">INSIGHTS</button>
+  </div>
+</nav>
+
+<!-- HOME VIEW -->
+<div id="home-view" class="view active">
+  <canvas id="home-canvas"></canvas>
+  <div class="home-content">
+    <div class="home-title">NOUMENA</div>
+    <div class="home-sub">Map the landscape of knowledge</div>
+    <div class="home-cards">
+      <div class="home-card" onclick="showView('world')">
+        <span class="home-card-icon">&#10026;</span>
+        <div class="home-card-title" style="color:var(--physics)">Explore the Universe</div>
+        <div class="home-card-desc">Navigate 1,554 interconnected concepts across the curriculum</div>
+      </div>
+      <div class="home-card" onclick="showView('test')">
+        <span class="home-card-icon">&#9733;</span>
+        <div class="home-card-title" style="color:var(--realworld)">Test Your Knowledge</div>
+        <div class="home-card-desc">Discover your true knowledge landscape through adaptive assessment</div>
+      </div>
+      <div class="home-card" onclick="showView('dash')">
+        <span class="home-card-icon">&#9678;</span>
+        <div class="home-card-title" style="color:var(--chemistry)">Mission Control</div>
+        <div class="home-card-desc">Visualise mastery, identify gaps, and track learning journeys</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WORLD VIEW -->
+<div id="world-view" class="view">
+  <div id="graph-area">
+    <canvas id="canvas"></canvas>
+    <div id="world-top">
+      <div id="search-box">
+        <span style="color:var(--muted);font-size:14px">&#8981;</span>
+        <input type="text" placeholder="Search concepts..." id="search-input" oninput="onSearch(this.value)" onfocus="onSearch(this.value)">
+        <div id="search-results"></div>
+      </div>
+      <div class="filter-group" id="grade-filters"></div>
+      <div class="filter-group" id="subject-filters"></div>
+      <div id="breadcrumb">Grade 6–10 · <span class="hl" id="crumb-text">All Concepts</span></div>
+    </div>
+    <div id="legend"></div>
+    <div id="progress-bar">
+      <span><span id="explored-count">0</span> / <span id="total-count">0</span> concepts explored</span>
+      <div class="bar"><div class="fill" id="progress-fill" style="width:0%"></div></div>
+    </div>
+    <button id="journey-toggle" class="active" onclick="toggleJourneyTrail()">&#9734; Journey Trail</button>
+    <div id="zoom-controls">
+      <button onclick="zoomIn()">+</button>
+      <button onclick="zoomOut()">&minus;</button>
+      <button onclick="resetView()" style="font-size:11px">&#10227;</button>
+    </div>
+  </div>
+  <div id="panel">
+    <button id="panel-close" onclick="closePanel()">&times;</button>
+    <div id="panel-scroll"></div>
+    <div id="panel-footer">NOUMENA WORLD &middot; Click any star to explore</div>
+  </div>
+</div>
+
+<!-- TEST VIEW -->
+<div id="test-view" class="view">
+  <div class="test-container" id="test-container"></div>
+</div>
+
+<!-- DASHBOARD VIEW -->
+<div id="dash-view" class="view">
+  <div class="dash-title">Mission Control</div>
+  <div class="dash-sub">Knowledge landscape overview for Learner Alpha</div>
+  <div id="dash-content"></div>
+</div>
+
+<!-- CHAT -->
+<div id="chat-btn" onclick="toggleChat()">&#9993;</div>
+<div id="chat-panel">
+  <div id="chat-header">
+    <div class="dot"></div>
+    <div class="title">Noumena AI</div>
+    <div class="sub">Ask about any concept</div>
+  </div>
+  <div id="chat-messages"></div>
+  <div id="chat-input-area">
+    <input id="chat-input" placeholder="Ask about a concept..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button id="chat-send" onclick="sendChat()">&#10148;</button>
+  </div>
+</div>
+
+<!-- TOOLTIP -->
+<div id="tooltip">
+  <div class="tt-name" id="tt-name"></div>
+  <div class="tt-sub" id="tt-sub"></div>
+  <div class="tt-grade" id="tt-grade"></div>
+</div>
+
+<!-- DATA -->
+<script src="data/noumena_graph.js"></script>
+
+<!-- D3 FORCE -->
+<script src="https://d3js.org/d3-dispatch.v3.min.js"></script>
+<script src="https://d3js.org/d3-quadtree.v3.min.js"></script>
+<script src="https://d3js.org/d3-timer.v3.min.js"></script>
+<script src="https://d3js.org/d3-force.v3.min.js"></script>
+
+<script>
+// ==================== CONSTANTS ====================
+const SUBJECTS = {
+  physics:{color:'#00E5CC',label:'Physics'},
+  math:{color:'#FF4D8D',label:'Mathematics'},
+  chemistry:{color:'#B07DFF',label:'Chemistry'},
+  realworld:{color:'#FFB020',label:'Real World'},
+  biology:{color:'#40E882',label:'Biology'}
+};
+const SUB_COLORS = {};
+Object.entries(SUBJECTS).forEach(([k,v])=>SUB_COLORS[k]=v.color);
+
+// ==================== STATE ====================
+let STATE = {
+  view: 'home',
+  selectedId: null,
+  hoveredId: null,
+  masteredIds: new Set(JSON.parse(localStorage.getItem('noumena_mastered')||'[]')),
+  exploredIds: new Set(JSON.parse(localStorage.getItem('noumena_explored')||'[]')),
+  journeyPath: JSON.parse(localStorage.getItem('noumena_journey')||'[]'),
+  currentPathway: [],
+  recommendedNextId: null,
+  showJourneyTrail: true,
+  gradeFilters: new Set([6,7,8,9,10]),
+  subjectFilters: new Set(Object.keys(SUBJECTS)),
+  quizAnswered: {},
+  testState: null,
+  chatOpen: false
+};
+function savePersist(){
+  localStorage.setItem('noumena_mastered',JSON.stringify([...STATE.masteredIds]));
+  localStorage.setItem('noumena_explored',JSON.stringify([...STATE.exploredIds]));
+  localStorage.setItem('noumena_journey',JSON.stringify(STATE.journeyPath));
+}
+
+// ==================== DATA ====================
+let NODES=[], EDGES=[], NODE_MAP={}, ADJ_MAP={}, SIM_NODES=[], CHAPTER_NODES={};
+function initData(){
+  NODES = GRAPH_DATA.nodes;
+  EDGES = GRAPH_DATA.edges;
+  NODE_MAP = {};
+  ADJ_MAP = {};
+  NODES.forEach(n=>{
+    NODE_MAP[n.id]=n;
+    ADJ_MAP[n.id]=[];
+    n.x=0; n.y=0; n.vx=0; n.vy=0;
+  });
+  EDGES.forEach(e=>{
+    if(ADJ_MAP[e.from]) ADJ_MAP[e.from].push(e.to);
+    if(ADJ_MAP[e.to]) ADJ_MAP[e.to].push(e.from);
+  });
+  SIM_NODES = NODES;
+  // Build chapter node groups
+  CHAPTER_NODES = {};
+  NODES.forEach(n=>{
+    const key = n.standard+'-'+n.chapter_title;
+    if(!CHAPTER_NODES[key]) CHAPTER_NODES[key]=[];
+    CHAPTER_NODES[key].push(n.id);
+  });
+  document.getElementById('total-count').textContent = NODES.length;
+}
+
+// ==================== PATHWAY ALGORITHMS ====================
+function computePathway(nodeId){
+  const pathway = [];
+  const visited = new Set([nodeId]);
+  const selectedNode = NODE_MAP[nodeId];
+  if(!selectedNode) return [];
+  let frontier = [nodeId];
+  for(let hop=1; hop<=3; hop++){
+    const nextFrontier = [];
+    const baseScore = hop===1 ? 10 : hop===2 ? 5 : 2;
+    frontier.forEach(fId=>{
+      const neighbors = ADJ_MAP[fId]||[];
+      neighbors.forEach(nId=>{
+        if(visited.has(nId)) return;
+        const n = NODE_MAP[nId];
+        if(!n || !isVisible(n)) return;
+        visited.add(nId);
+        let s = baseScore;
+        if(n.chapter_title===selectedNode.chapter_title && n.standard===selectedNode.standard) s+=3;
+        const hasPrereq = EDGES.some(e=>
+          ((e.from===fId&&e.to===nId)||(e.from===nId&&e.to===fId)) && e.type==='prereq'
+        );
+        if(hasPrereq) s+=2;
+        if(STATE.masteredIds.has(nId)) s-=5;
+        pathway.push({nodeId:nId, score:s, hop:hop, parentId:fId});
+        nextFrontier.push(nId);
+      });
+    });
+    frontier = nextFrontier;
+  }
+  pathway.sort((a,b)=>a.hop-b.hop || b.score-a.score);
+  return pathway;
+}
+function pickNextRecommended(pathway){
+  for(const entry of pathway){
+    if(!STATE.masteredIds.has(entry.nodeId)) return entry.nodeId;
+  }
+  return null;
+}
+function toggleJourneyTrail(){
+  STATE.showJourneyTrail = !STATE.showJourneyTrail;
+  document.getElementById('journey-toggle').classList.toggle('active', STATE.showJourneyTrail);
+}
+
+// ==================== VIEW SWITCHING ====================
+function showView(v){
+  STATE.view = v;
+  document.getElementById('tooltip').classList.remove('show');
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(el=>el.classList.remove('active'));
+  const viewEl = document.getElementById(v === 'dash' ? 'dash-view' : v+'-view');
+  if(viewEl) viewEl.classList.add('active');
+  document.querySelectorAll('.nav-link').forEach(el=>{if(el.dataset.view===v)el.classList.add('active')});
+  if(v==='world'){initWorld();cancelAnimationFrame(worldRaf);requestAnimationFrame(drawWorld)}
+  if(v==='home')initHomeCanvas();
+  if(v==='test')renderTestSetup();
+  if(v==='dash')renderDashboard();
+}
+
+// ==================== HOME CANVAS (STARFIELD) ====================
+let homeStars=[], homeCtx, homeW, homeH, homeRaf;
+function initHomeCanvas(){
+  const c = document.getElementById('home-canvas');
+  homeCtx = c.getContext('2d');
+  homeW = c.width = window.innerWidth;
+  homeH = c.height = window.innerHeight;
+  if(!homeStars.length){
+    for(let i=0;i<400;i++){
+      homeStars.push({x:Math.random()*homeW,y:Math.random()*homeH,r:Math.random()*1.5+0.3,
+        speed:Math.random()*0.3+0.05,phase:Math.random()*Math.PI*2,freq:Math.random()*0.02+0.005});
+    }
+  }
+  cancelAnimationFrame(homeRaf);
+  drawHome();
+}
+function drawHome(){
+  if(STATE.view!=='home')return;
+  homeCtx.fillStyle='#050510';
+  homeCtx.fillRect(0,0,homeW,homeH);
+  const t = performance.now()*0.001;
+  homeStars.forEach(s=>{
+    const a = 0.3+0.7*Math.abs(Math.sin(t*s.freq+s.phase));
+    homeCtx.beginPath();
+    homeCtx.arc(s.x,s.y,s.r,0,Math.PI*2);
+    homeCtx.fillStyle=`rgba(200,220,255,${a})`;
+    homeCtx.fill();
+  });
+  // draw some faint nebula
+  [{x:homeW*0.3,y:homeH*0.4,c:'0,229,204'},{x:homeW*0.7,y:homeH*0.6,c:'176,125,255'},{x:homeW*0.5,y:homeH*0.2,c:'255,176,32'}].forEach(nb=>{
+    const g = homeCtx.createRadialGradient(nb.x,nb.y,0,nb.x,nb.y,200);
+    g.addColorStop(0,`rgba(${nb.c},0.03)`);
+    g.addColorStop(1,'transparent');
+    homeCtx.fillStyle=g;
+    homeCtx.fillRect(nb.x-200,nb.y-200,400,400);
+  });
+  homeRaf = requestAnimationFrame(drawHome);
+}
+
+// ==================== WORLD: SIMULATION ====================
+let canvas, ctx, W, H;
+let transform = {x:0,y:0,k:1};
+let simulation;
+let bgStars = [];
+let worldReady = false;
+let worldRaf;
+
+function gradeAnchor(std){
+  const cx=0, cy=0, r=600;
+  const angles = {6:-Math.PI*0.7, 7:-Math.PI*0.35, 8:0, 9:Math.PI*0.35, 10:Math.PI*0.7};
+  const a = angles[std]||0;
+  return {x:cx+Math.cos(a)*r, y:cy+Math.sin(a)*r};
+}
+function nodeRadius(n){
+  const mn=1,mx=40,mnR=3,mxR=14;
+  const t=Math.min(1,Math.max(0,(n.connectionCount-mn)/(mx-mn)));
+  return mnR+t*(mxR-mnR);
+}
+function isVisible(n){
+  return STATE.gradeFilters.has(n.standard) && STATE.subjectFilters.has(n.subject);
+}
+
+function initWorld(){
+  if(worldReady) return;
+  canvas = document.getElementById('canvas');
+  ctx = canvas.getContext('2d');
+  W = canvas.width = canvas.parentElement.clientWidth;
+  H = canvas.height = canvas.parentElement.clientHeight;
+  transform = {x:W/2, y:H/2, k:0.6};
+
+  // background stars
+  bgStars = [];
+  for(let i=0;i<600;i++){
+    bgStars.push({x:(Math.random()-0.5)*6000,y:(Math.random()-0.5)*6000,
+      r:Math.random()*1.2+0.2,phase:Math.random()*Math.PI*2,freq:Math.random()*0.015+0.003});
+  }
+
+  // Build filters UI
+  buildFilters();
+  buildLegend();
+
+  // Force simulation
+  const visNodes = NODES.filter(isVisible);
+  simulation = d3.forceSimulation(NODES)
+    .force('charge', d3.forceManyBody().strength(-60).distanceMax(350))
+    .force('link', d3.forceLink(EDGES.map(e=>({source:e.from,target:e.to}))).id(d=>d.id).distance(60).strength(0.15))
+    .force('collide', d3.forceCollide().radius(d=>nodeRadius(d)+3))
+    .force('x', d3.forceX().x(d=>gradeAnchor(d.standard).x).strength(0.04))
+    .force('y', d3.forceY().y(d=>gradeAnchor(d.standard).y).strength(0.04))
+    .alphaDecay(0.015)
+    .velocityDecay(0.35)
+    .on('tick',()=>{});
+
+  // Pre-compute layout
+  for(let i=0;i<350;i++) simulation.tick();
+  simulation.stop();
+  worldReady = true;
+
+  // Canvas events
+  canvas.addEventListener('mousemove', onCanvasMove);
+  canvas.addEventListener('mousedown', onCanvasDown);
+  canvas.addEventListener('mouseup', onCanvasUp);
+  canvas.addEventListener('wheel', onCanvasWheel, {passive:false});
+  canvas.addEventListener('click', onCanvasClick);
+  canvas.addEventListener('dblclick', onCanvasDblClick);
+  window.addEventListener('resize', ()=>{
+    W = canvas.width = canvas.parentElement.clientWidth;
+    H = canvas.height = canvas.parentElement.clientHeight;
+  });
+
+  updateProgress();
+}
+
+// ==================== WORLD: DRAWING ====================
+function drawWorld(){
+  if(STATE.view!=='world'){return}
+  ctx.fillStyle='#050510';
+  ctx.fillRect(0,0,W,H);
+  const t = performance.now()*0.001;
+
+  // Background stars (parallax)
+  bgStars.forEach(s=>{
+    const sx = (s.x*0.3 + transform.x)*0.5 + W/2;
+    const sy = (s.y*0.3 + transform.y)*0.5 + H/2;
+    if(sx<-10||sx>W+10||sy<-10||sy>H+10)return;
+    const a = 0.2+0.5*Math.abs(Math.sin(t*s.freq+s.phase));
+    ctx.beginPath();
+    ctx.arc(sx,sy,s.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(180,200,230,${a})`;
+    ctx.fill();
+  });
+
+  // Nebula glow per grade cluster
+  [6,7,8,9,10].forEach(g=>{
+    if(!STATE.gradeFilters.has(g))return;
+    const anchor = gradeAnchor(g);
+    const sx = anchor.x*transform.k+transform.x;
+    const sy = anchor.y*transform.k+transform.y;
+    const subjects = NODES.filter(n=>n.standard===g).reduce((acc,n)=>{acc[n.subject]=(acc[n.subject]||0)+1;return acc},{});
+    const topSub = Object.entries(subjects).sort((a,b)=>b[1]-a[1])[0];
+    if(!topSub)return;
+    const c = SUB_COLORS[topSub[0]]||'#fff';
+    const rgb = hexToRgb(c);
+    const grad = ctx.createRadialGradient(sx,sy,0,sx,sy,250*transform.k);
+    grad.addColorStop(0,`rgba(${rgb},0.04)`);
+    grad.addColorStop(1,'transparent');
+    ctx.fillStyle=grad;
+    ctx.beginPath();
+    ctx.arc(sx,sy,250*transform.k,0,Math.PI*2);
+    ctx.fill();
+  });
+
+  // Edges
+  ctx.globalAlpha = STATE.selectedId ? 0.03 : 0.08;
+  EDGES.forEach(e=>{
+    const src=NODE_MAP[e.from], tgt=NODE_MAP[e.to];
+    if(!src||!tgt||!isVisible(src)||!isVisible(tgt))return;
+    const sx=src.x*transform.k+transform.x, sy=src.y*transform.k+transform.y;
+    const tx=tgt.x*transform.k+transform.x, ty=tgt.y*transform.k+transform.y;
+    const dx=tx-sx, dy=ty-sy;
+    if(Math.sqrt(dx*dx+dy*dy)<1.5)return;
+    ctx.beginPath();
+    ctx.moveTo(sx,sy);
+    ctx.lineTo(tx,ty);
+    ctx.strokeStyle='rgba(200,220,255,1)';
+    ctx.lineWidth=0.5;
+    ctx.stroke();
+  });
+  ctx.globalAlpha=1;
+
+  // Highlighted edges (selected node connections)
+  if(STATE.selectedId){
+    const sel=NODE_MAP[STATE.selectedId];
+    if(sel){
+      const neighbors = new Set(ADJ_MAP[STATE.selectedId]||[]);
+      EDGES.forEach(e=>{
+        if(e.from!==STATE.selectedId && e.to!==STATE.selectedId)return;
+        const src=NODE_MAP[e.from], tgt=NODE_MAP[e.to];
+        if(!src||!tgt)return;
+        const sx=src.x*transform.k+transform.x, sy=src.y*transform.k+transform.y;
+        const tx=tgt.x*transform.k+transform.x, ty=tgt.y*transform.k+transform.y;
+        const c = SUB_COLORS[sel.subject]||'#fff';
+        ctx.beginPath();
+        ctx.moveTo(sx,sy);
+        ctx.lineTo(tx,ty);
+        ctx.strokeStyle=c;
+        ctx.globalAlpha=0.3;
+        ctx.lineWidth=1;
+        ctx.stroke();
+        ctx.globalAlpha=1;
+      });
+    }
+  }
+
+  // Multi-hop pathway edges (hop 2 and 3)
+  if(STATE.selectedId && STATE.currentPathway.length){
+    const pathMap = new Map();
+    pathMap.set(STATE.selectedId, 0);
+    STATE.currentPathway.forEach(p=>pathMap.set(p.nodeId, p.hop));
+    const sel = NODE_MAP[STATE.selectedId];
+    const pathColor = sel ? (SUB_COLORS[sel.subject]||'#fff') : '#fff';
+    EDGES.forEach(e=>{
+      const fromHop = pathMap.get(e.from);
+      const toHop = pathMap.get(e.to);
+      if(fromHop===undefined || toHop===undefined) return;
+      const maxHop = Math.max(fromHop, toHop);
+      if(maxHop<=1) return;
+      const src=NODE_MAP[e.from], tgt=NODE_MAP[e.to];
+      if(!src||!tgt) return;
+      const sx2=src.x*transform.k+transform.x, sy2=src.y*transform.k+transform.y;
+      const tx2=tgt.x*transform.k+transform.x, ty2=tgt.y*transform.k+transform.y;
+      ctx.beginPath();
+      ctx.moveTo(sx2,sy2);
+      ctx.lineTo(tx2,ty2);
+      ctx.strokeStyle=pathColor;
+      ctx.globalAlpha = maxHop===2 ? 0.15 : 0.07;
+      ctx.lineWidth = maxHop===2 ? 1 : 0.5;
+      ctx.stroke();
+      ctx.globalAlpha=1;
+    });
+  }
+
+  // Journey trail
+  if(STATE.showJourneyTrail && STATE.journeyPath.length>1){
+    for(let i=0;i<STATE.journeyPath.length-1;i++){
+      const fromNode=NODE_MAP[STATE.journeyPath[i]];
+      const toNode=NODE_MAP[STATE.journeyPath[i+1]];
+      if(!fromNode||!toNode) continue;
+      const sx2=fromNode.x*transform.k+transform.x;
+      const sy2=fromNode.y*transform.k+transform.y;
+      const tx2=toNode.x*transform.k+transform.x;
+      const ty2=toNode.y*transform.k+transform.y;
+      const bothMastered=STATE.masteredIds.has(fromNode.id)&&STATE.masteredIds.has(toNode.id);
+      ctx.save();
+      ctx.beginPath();
+      if(bothMastered){
+        ctx.setLineDash([]);
+        ctx.strokeStyle='#FFD700';
+        ctx.lineWidth=2.5;
+        ctx.globalAlpha=0.5;
+        ctx.shadowBlur=6;
+        ctx.shadowColor='#FFD700';
+      } else {
+        ctx.setLineDash([8,6]);
+        ctx.strokeStyle='rgba(255,255,255,0.8)';
+        ctx.lineWidth=1.5;
+        ctx.globalAlpha=0.35;
+        ctx.shadowBlur=4;
+        ctx.shadowColor='rgba(255,255,255,0.3)';
+      }
+      ctx.moveTo(sx2,sy2);
+      ctx.lineTo(tx2,ty2);
+      ctx.stroke();
+      // Arrowhead at midpoint
+      const mx2=(sx2+tx2)/2, my2=(sy2+ty2)/2;
+      const angle=Math.atan2(ty2-sy2,tx2-sx2);
+      const aLen=6;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(mx2,my2);
+      ctx.lineTo(mx2-aLen*Math.cos(angle-0.4),my2-aLen*Math.sin(angle-0.4));
+      ctx.moveTo(mx2,my2);
+      ctx.lineTo(mx2-aLen*Math.cos(angle+0.4),my2-aLen*Math.sin(angle+0.4));
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // Nodes
+  const pathwayMap = STATE.selectedId && STATE.currentPathway.length
+    ? new Map(STATE.currentPathway.map(p=>[p.nodeId, p.hop])) : null;
+  const neighbors = STATE.selectedId ? new Set(ADJ_MAP[STATE.selectedId]||[]) : null;
+  NODES.forEach(n=>{
+    if(!isVisible(n))return;
+    const sx = n.x*transform.k+transform.x;
+    const sy = n.y*transform.k+transform.y;
+    if(sx<-30||sx>W+30||sy<-30||sy>H+30)return;
+    const r = nodeRadius(n)*transform.k;
+    if(r<0.5)return;
+    const c = SUB_COLORS[n.subject]||'#fff';
+    const rgb = hexToRgb(c);
+    let alpha = 1;
+    if(STATE.selectedId && STATE.selectedId!==n.id){
+      if(neighbors && neighbors.has(n.id)){alpha=1}
+      else if(pathwayMap && pathwayMap.has(n.id)){
+        const h=pathwayMap.get(n.id); alpha=h===2?0.5:0.3;
+      } else {alpha=0.08}
+    }
+    const isSelected = n.id===STATE.selectedId;
+    const isHovered = n.id===STATE.hoveredId;
+    const isMastered = STATE.masteredIds.has(n.id);
+
+    ctx.globalAlpha = alpha;
+
+    // Outer glow
+    if(r>2){
+      const glowR = r*(isSelected?4:isMastered?2.5:1.8);
+      const glow = ctx.createRadialGradient(sx,sy,r*0.5,sx,sy,glowR);
+      glow.addColorStop(0,`rgba(${rgb},${isSelected?0.3:isMastered?0.15:0.08})`);
+      glow.addColorStop(1,'transparent');
+      ctx.fillStyle=glow;
+      ctx.beginPath();
+      ctx.arc(sx,sy,glowR,0,Math.PI*2);
+      ctx.fill();
+    }
+
+    // Star body
+    const bodyGrad = ctx.createRadialGradient(sx,sy,0,sx,sy,r);
+    bodyGrad.addColorStop(0,`rgba(255,255,255,${isSelected?1:0.9})`);
+    bodyGrad.addColorStop(0.4,`rgba(${rgb},0.9)`);
+    bodyGrad.addColorStop(1,`rgba(${rgb},0.3)`);
+    ctx.fillStyle=bodyGrad;
+    ctx.beginPath();
+    ctx.arc(sx,sy,r,0,Math.PI*2);
+    ctx.fill();
+
+    // Mastered ring
+    if(isMastered && r>2){
+      ctx.strokeStyle=`rgba(${rgb},0.5)`;
+      ctx.lineWidth=1;
+      ctx.beginPath();
+      const ringR = r*1.8;
+      ctx.ellipse(sx,sy,ringR,ringR*0.3,t*0.5+n.concept_number,0,Math.PI*2);
+      ctx.stroke();
+      // Mastered tick mark
+      if(r>3){
+        const ts2=Math.max(4,r*0.5);
+        const ty2=sy-r-ts2-2;
+        ctx.strokeStyle='rgba(255,255,255,0.9)';
+        ctx.lineWidth=Math.max(1.5,transform.k);
+        ctx.lineCap='round';
+        ctx.beginPath();
+        ctx.moveTo(sx-ts2*0.4,ty2);
+        ctx.lineTo(sx-ts2*0.1,ty2+ts2*0.4);
+        ctx.lineTo(sx+ts2*0.5,ty2-ts2*0.3);
+        ctx.stroke();
+      }
+    }
+
+    // Selected corona
+    if(isSelected){
+      ctx.strokeStyle=`rgba(${rgb},0.6)`;
+      ctx.lineWidth=1.5;
+      ctx.beginPath();
+      ctx.arc(sx,sy,r+4*transform.k,0,Math.PI*2);
+      ctx.stroke();
+    }
+
+    // Recommended node pulse
+    if(n.id===STATE.recommendedNextId && r>2){
+      const pulse=0.5+0.5*Math.sin(t*4);
+      ctx.strokeStyle=`rgba(255,255,255,${0.3+pulse*0.5})`;
+      ctx.lineWidth=2;
+      ctx.beginPath();
+      ctx.arc(sx,sy,r+(6+pulse*4)*transform.k,0,Math.PI*2);
+      ctx.stroke();
+      const beaconPhase=(t*1.5)%1;
+      const beaconR=r+beaconPhase*30*transform.k;
+      ctx.strokeStyle=`rgba(255,255,255,${(1-beaconPhase)*0.15})`;
+      ctx.lineWidth=1;
+      ctx.beginPath();
+      ctx.arc(sx,sy,beaconR,0,Math.PI*2);
+      ctx.stroke();
+    }
+
+    ctx.globalAlpha=1;
+
+    // Labels
+    const showLabel = isSelected || isHovered || (neighbors && neighbors.has(n.id)) || (transform.k>1.5 && r>3);
+    if(showLabel && r>1){
+      ctx.font=`${Math.max(9,Math.min(12,10*transform.k))}px 'DM Sans'`;
+      ctx.textAlign='center';
+      ctx.fillStyle = alpha<0.5 ? `rgba(240,237,230,${alpha})` : '#F0EDE6';
+      ctx.fillText(n.label, sx, sy+r+12*transform.k);
+    }
+  });
+
+  worldRaf = requestAnimationFrame(drawWorld);
+}
+
+function hexToRgb(hex){
+  const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+  return `${r},${g},${b}`;
+}
+
+// ==================== WORLD: INTERACTION ====================
+let isDragging=false, dragStart={x:0,y:0}, dragTransStart={x:0,y:0};
+
+function screenToWorld(sx,sy){
+  return {x:(sx-transform.x)/transform.k, y:(sy-transform.y)/transform.k};
+}
+function hitTest(mx,my){
+  const w = screenToWorld(mx,my);
+  let closest=null, closestD=Infinity;
+  NODES.forEach(n=>{
+    if(!isVisible(n))return;
+    const dx=n.x-w.x, dy=n.y-w.y;
+    const d=Math.sqrt(dx*dx+dy*dy);
+    const r=nodeRadius(n)/transform.k + 8/transform.k;
+    if(d<r && d<closestD){closest=n;closestD=d}
+  });
+  return closest;
+}
+function onCanvasDown(e){
+  isDragging=false;
+  dragStart={x:e.clientX,y:e.clientY};
+  dragTransStart={x:transform.x,y:transform.y};
+}
+function onCanvasUp(e){isDragging=false}
+function onCanvasMove(e){
+  const dx=e.clientX-dragStart.x, dy=e.clientY-dragStart.y;
+  if(e.buttons===1){
+    if(Math.abs(dx)>3||Math.abs(dy)>3) isDragging=true;
+    if(isDragging){
+      transform.x = dragTransStart.x+dx;
+      transform.y = dragTransStart.y+dy;
+    }
+    return;
+  }
+  // hover
+  const rect=canvas.getBoundingClientRect();
+  const n = hitTest(e.clientX-rect.left, e.clientY-rect.top);
+  STATE.hoveredId = n?n.id:null;
+  canvas.style.cursor = n?'pointer':'grab';
+  const tt = document.getElementById('tooltip');
+  if(n){
+    tt.classList.add('show');
+    tt.style.left = (e.clientX+14)+'px';
+    tt.style.top = (e.clientY+14)+'px';
+    document.getElementById('tt-name').textContent = n.label;
+    document.getElementById('tt-sub').textContent = (SUBJECTS[n.subject]?.label||'')+ ' · '+n.chapter_title;
+    document.getElementById('tt-grade').textContent = 'Grade '+n.standard;
+  } else {
+    tt.classList.remove('show');
+  }
+}
+function onCanvasClick(e){
+  if(isDragging)return;
+  const rect=canvas.getBoundingClientRect();
+  const n = hitTest(e.clientX-rect.left, e.clientY-rect.top);
+  if(n) selectNode(n.id);
+  else closePanel();
+}
+function onCanvasDblClick(e){
+  const rect=canvas.getBoundingClientRect();
+  const n=hitTest(e.clientX-rect.left,e.clientY-rect.top);
+  if(n) toggleMastery(n.id);
+}
+function onCanvasWheel(e){
+  e.preventDefault();
+  const rect=canvas.getBoundingClientRect();
+  const mx=e.clientX-rect.left, my=e.clientY-rect.top;
+  const delta = -e.deltaY*0.001;
+  const newK = Math.max(0.1, Math.min(6, transform.k*(1+delta)));
+  const ratio = newK/transform.k;
+  transform.x = mx-(mx-transform.x)*ratio;
+  transform.y = my-(my-transform.y)*ratio;
+  transform.k = newK;
+}
+function zoomIn(){
+  const cx=W/2,cy=H/2;
+  const newK=Math.min(6,transform.k*1.4);
+  const ratio=newK/transform.k;
+  transform.x=cx-(cx-transform.x)*ratio;
+  transform.y=cy-(cy-transform.y)*ratio;
+  transform.k=newK;
+}
+function zoomOut(){
+  const cx=W/2,cy=H/2;
+  const newK=Math.max(0.1,transform.k/1.4);
+  const ratio=newK/transform.k;
+  transform.x=cx-(cx-transform.x)*ratio;
+  transform.y=cy-(cy-transform.y)*ratio;
+  transform.k=newK;
+}
+function resetView(){transform={x:W/2,y:H/2,k:0.6};closePanel()}
+
+function smoothPanTo(nodeId){
+  const n=NODE_MAP[nodeId]; if(!n)return;
+  const targetX = W/2 - n.x*1.2;
+  const targetY = H/2 - n.y*1.2;
+  const targetK = 1.2;
+  const startX=transform.x, startY=transform.y, startK=transform.k;
+  const dur=600;
+  const start=performance.now();
+  function animate(now){
+    const t=Math.min(1,(now-start)/dur);
+    const ease=t<0.5?2*t*t:(1-Math.pow(-2*t+2,2)/2);
+    transform.x=startX+(targetX-startX)*ease;
+    transform.y=startY+(targetY-startY)*ease;
+    transform.k=startK+(targetK-startK)*ease;
+    if(t<1)requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+}
+
+// ==================== WORLD: SELECTION & PANEL ====================
+function selectNode(id){
+  STATE.selectedId=id;
+  STATE.exploredIds.add(id);
+  // Journey tracking
+  if(STATE.journeyPath.length===0 || STATE.journeyPath[STATE.journeyPath.length-1]!==id){
+    STATE.journeyPath.push(id);
+  }
+  // Compute pathway
+  STATE.currentPathway = computePathway(id);
+  STATE.recommendedNextId = pickNextRecommended(STATE.currentPathway);
+  savePersist();
+  updateProgress();
+  const n=NODE_MAP[id]; if(!n)return;
+  document.getElementById('breadcrumb').innerHTML = `Grade ${n.standard} · Exploring: <span class="hl">${n.label}</span>`;
+  smoothPanTo(id);
+  renderPanel(n);
+  document.getElementById('panel').classList.add('open');
+}
+function closePanel(){
+  STATE.selectedId=null;
+  STATE.currentPathway=[];
+  STATE.recommendedNextId=null;
+  document.getElementById('panel').classList.remove('open');
+  document.getElementById('breadcrumb').innerHTML='Grade 6–10 · <span class="hl">All Concepts</span>';
+}
+function toggleMastery(id){
+  if(STATE.masteredIds.has(id)) STATE.masteredIds.delete(id);
+  else STATE.masteredIds.add(id);
+  savePersist();
+  if(STATE.selectedId===id) renderPanel(NODE_MAP[id]);
+}
+function renderPanel(n){
+  const isMastered = STATE.masteredIds.has(n.id);
+  const c = SUB_COLORS[n.subject]||'#fff';
+  const neighbors = (ADJ_MAP[n.id]||[]).map(id=>NODE_MAP[id]).filter(Boolean);
+  const prereqs = EDGES.filter(e=>e.type==='prereq'&&e.to===n.id).map(e=>NODE_MAP[e.from]).filter(Boolean);
+  const connected = neighbors.filter(nb=>!prereqs.find(p=>p.id===nb.id));
+
+  let html = `
+  <div class="p-header">
+    <div class="p-subject"><div class="p-dot" style="background:${c}"></div>
+    <div class="p-label" style="color:${c}">${SUBJECTS[n.subject]?.label||''}</div>
+    <div class="p-grade">Grade ${n.standard}</div></div>
+    <div class="p-title">${n.label}</div>
+    <div class="p-desc">${n.brief_detail}</div>
+  </div>
+  <button class="p-mastery ${isMastered?'done':'pending'}" onclick="toggleMastery('${n.id}');renderPanel(NODE_MAP['${n.id}'])">
+    ${isMastered?'&#10003; Mastered':'&#9675; Mark as Mastered'}
+  </button>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab(this,'learn')">Learn</button>
+    <button class="tab" onclick="switchTab(this,'practice')">Practice</button>
+    <button class="tab" onclick="switchTab(this,'connect')">Connect</button>
+  </div>
+  <div class="tab-content active" id="tc-learn">
+    <div class="card"><div class="card-label" style="color:${c}">Key Idea</div>
+    <div class="card-text">${n.brief_detail}</div></div>
+    <div class="card"><div class="card-label" style="color:var(--muted)">Chapter</div>
+    <div class="card-text">${n.chapter_title}</div></div>
+  </div>
+  <div class="tab-content" id="tc-practice">
+    ${n.quiz && n.quiz.question ? renderQuiz(n) : '<div class="card"><div class="card-text" style="color:var(--muted)">No quiz available for this concept.</div></div>'}
+  </div>
+  <div class="tab-content" id="tc-connect">
+    ${STATE.currentPathway.length ? `<div class="card" style="margin-bottom:14px">
+      <div class="card-label" style="color:${c}">Learning Path</div>
+      <div style="font-size:10px;color:var(--muted);margin-bottom:8px">${(()=>{
+        const chKey=n.standard+'-'+n.chapter_title;
+        const chNodes=CHAPTER_NODES[chKey]||[];
+        const chMast=chNodes.filter(id=>STATE.masteredIds.has(id)).length;
+        return 'Cluster: '+chMast+'/'+chNodes.length+' mastered';
+      })()}</div>
+      ${STATE.currentPathway.slice(0,8).map((p,i)=>{
+        const pn=NODE_MAP[p.nodeId]; if(!pn) return '';
+        const isMast=STATE.masteredIds.has(p.nodeId);
+        const isRec=p.nodeId===STATE.recommendedNextId;
+        return '<div class="conn-item" onclick="selectNode(\''+p.nodeId+'\')" style="padding:6px 10px;'+(isRec?'border-color:rgba(255,215,0,0.4);background:rgba(255,215,0,0.05)':'')+'">'+
+          '<span style="font-size:10px;color:var(--muted);width:18px;flex-shrink:0">'+(i+1)+'.</span>'+
+          '<div class="conn-dot" style="background:'+SUB_COLORS[pn.subject]+'"></div>'+
+          '<div style="flex:1"><div class="conn-name">'+pn.label+'</div>'+
+          '<div class="conn-sub">'+(SUBJECTS[pn.subject]?.label||'')+' &middot; Hop '+p.hop+'</div></div>'+
+          '<span style="font-size:12px">'+(isMast?'&#10003;':isRec?'&#9733;':'')+'</span></div>';
+      }).join('')}
+    </div>` : ''}
+    ${prereqs.length ? `<div class="card-label" style="color:var(--muted);margin-bottom:8px">Prerequisites</div>
+    <div class="prereq-pills">${prereqs.map(p=>`<button class="prereq-pill ${STATE.masteredIds.has(p.id)?'done':'pending'}" onclick="selectNode('${p.id}')">${p.label}</button>`).join('')}</div>` : ''}
+    <div class="card-label" style="color:var(--muted);margin:12px 0 8px">Connected Concepts (${connected.length})</div>
+    ${connected.slice(0,15).map(nb=>`<div class="conn-item" onclick="selectNode('${nb.id}')">
+      <div class="conn-dot" style="background:${SUB_COLORS[nb.subject]}"></div>
+      <div><div class="conn-name">${nb.label}</div><div class="conn-sub">${SUBJECTS[nb.subject]?.label||''} · Grade ${nb.standard}</div></div>
+      <div class="conn-arrow">&#8250;</div>
+    </div>`).join('')}
+    ${connected.length>15?`<div style="font-size:11px;color:var(--muted);text-align:center;padding:8px">+${connected.length-15} more</div>`:''}
+  </div>`;
+  document.getElementById('panel-scroll').innerHTML = html;
+}
+function renderQuiz(n){
+  const qid = n.id;
+  const answered = STATE.quizAnswered[qid];
+  return `<div class="quiz-q">${n.quiz.question}</div>
+  ${n.quiz.options.map((opt,i)=>{
+    let cls='quiz-opt';
+    if(answered!==undefined){
+      if(i===n.quiz.correctIndex) cls+=' correct';
+      else if(i===answered && i!==n.quiz.correctIndex) cls+=' wrong';
+    }
+    return `<button class="${cls}" ${answered!==undefined?'disabled':''} onclick="answerQuiz('${qid}',${i})">${opt}</button>`;
+  }).join('')}
+  ${answered!==undefined?`<div class="quiz-feedback" style="background:${answered===n.quiz.correctIndex?'rgba(0,229,204,0.08)':'rgba(255,77,141,0.08)'}">
+    ${answered===n.quiz.correctIndex?'Correct!':'The correct answer is: '+n.quiz.options[n.quiz.correctIndex]}</div>`:''}`;
+}
+function answerQuiz(qid,idx){
+  STATE.quizAnswered[qid]=idx;
+  if(idx===NODE_MAP[qid].quiz.correctIndex){STATE.masteredIds.add(qid);savePersist();updateProgress()}
+  renderPanel(NODE_MAP[qid]);
+}
+function switchTab(btn,tabId){
+  btn.parentElement.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.tab-content').forEach(tc=>tc.classList.remove('active'));
+  document.getElementById('tc-'+tabId).classList.add('active');
+}
+
+// ==================== WORLD: SEARCH ====================
+function onSearch(q){
+  const results=document.getElementById('search-results');
+  if(!q||q.length<2){results.style.display='none';return}
+  const matches=NODES.filter(n=>isVisible(n)&&n.label.toLowerCase().includes(q.toLowerCase())).slice(0,12);
+  if(!matches.length){results.style.display='none';return}
+  results.style.display='block';
+  results.innerHTML=matches.map(n=>`<div class="search-item" onmousedown="event.stopPropagation();selectNode('${n.id}');document.getElementById('search-results').style.display='none';document.getElementById('search-input').value='';document.getElementById('search-input').blur()">
+    <div class="search-dot" style="background:${SUB_COLORS[n.subject]}"></div>
+    <div><div style="font-weight:500">${n.label}</div><div style="font-size:10px;color:var(--muted)">${SUBJECTS[n.subject]?.label||''} · Grade ${n.standard}</div></div>
+  </div>`).join('');
+}
+document.addEventListener('click',e=>{if(!e.target.closest('#search-box'))document.getElementById('search-results').style.display='none'});
+
+// ==================== WORLD: FILTERS ====================
+function buildFilters(){
+  const gf=document.getElementById('grade-filters');
+  gf.innerHTML=[6,7,8,9,10].map(g=>`<button class="filter-btn active" data-grade="${g}" onclick="toggleGradeFilter(${g},this)">Grade ${g}</button>`).join('');
+  const sf=document.getElementById('subject-filters');
+  sf.innerHTML=Object.entries(SUBJECTS).map(([k,v])=>`<button class="filter-btn active" style="border-color:${v.color}30" data-subject="${k}" onclick="toggleSubjectFilter('${k}',this)">
+    <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${v.color};margin-right:4px"></span>${v.label}</button>`).join('');
+}
+function toggleGradeFilter(g,btn){
+  if(STATE.gradeFilters.has(g)){STATE.gradeFilters.delete(g);btn.classList.remove('active')}
+  else{STATE.gradeFilters.add(g);btn.classList.add('active')}
+}
+function toggleSubjectFilter(s,btn){
+  if(STATE.subjectFilters.has(s)){STATE.subjectFilters.delete(s);btn.classList.remove('active')}
+  else{STATE.subjectFilters.add(s);btn.classList.add('active')}
+}
+function buildLegend(){
+  document.getElementById('legend').innerHTML=Object.entries(SUBJECTS).map(([k,v])=>`<div class="legend-item"><div class="legend-dot" style="background:${v.color}"></div>${v.label}</div>`).join('');
+}
+function updateProgress(){
+  const explored=STATE.exploredIds.size;
+  document.getElementById('explored-count').textContent=explored;
+  document.getElementById('progress-fill').style.width=(explored/NODES.length*100)+'%';
+  // Journey stats
+  const pb=document.getElementById('progress-bar');
+  let statsEl=document.getElementById('journey-stats');
+  if(!statsEl){
+    statsEl=document.createElement('div');
+    statsEl.id='journey-stats';
+    pb.appendChild(statsEl);
+  }
+  const uniqueStops=new Set(STATE.journeyPath).size;
+  const masteredStops=[...new Set(STATE.journeyPath)].filter(id=>STATE.masteredIds.has(id)).length;
+  statsEl.textContent=uniqueStops>0?`Journey: ${uniqueStops} stops \u00B7 ${masteredStops} mastered`:'';
+}
+
+// ==================== TEST MODE ====================
+function renderTestSetup(){
+  document.getElementById('test-container').innerHTML=`
+  <div class="test-setup">
+    <div class="test-title">Noumena Test</div>
+    <div class="test-sub">Discover your true knowledge landscape</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Select a grade</div>
+    <div class="test-grade-row" id="test-grade-row">
+      ${[6,7,8,9,10].map(g=>`<button class="test-grade-btn" data-g="${g}" onclick="selectTestGrade(${g},this)">${g}</button>`).join('')}
+    </div>
+    <div id="test-chapters" style="margin-bottom:16px"></div>
+    <button class="test-start" id="test-start-btn" disabled onclick="startTest()">Launch Assessment</button>
+  </div>`;
+  STATE.testState = {grade:null, chapter:null, questions:[], current:0, answers:[]};
+}
+function selectTestGrade(g,btn){
+  STATE.testState.grade=g;
+  document.querySelectorAll('.test-grade-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('test-start-btn').disabled=false;
+  // show chapters
+  const chapters=[...new Set(NODES.filter(n=>n.standard===g).map(n=>n.chapter_title))];
+  document.getElementById('test-chapters').innerHTML=`<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Optionally select a chapter</div>
+    <div class="filter-group" style="justify-content:center">${chapters.map(c=>`<button class="filter-btn" onclick="selectTestChapter(this,'${c.replace(/'/g,"\\'")}')">${c}</button>`).join('')}</div>`;
+}
+function selectTestChapter(btn,ch){
+  document.querySelectorAll('#test-chapters .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  STATE.testState.chapter=ch;
+}
+function startTest(){
+  const ts=STATE.testState;
+  let pool=NODES.filter(n=>n.standard===ts.grade && n.quiz && n.quiz.question);
+  if(ts.chapter) pool=pool.filter(n=>n.chapter_title===ts.chapter);
+  // shuffle and pick 15
+  pool.sort(()=>Math.random()-0.5);
+  ts.questions=pool.slice(0,Math.min(15,pool.length));
+  ts.current=0;
+  ts.answers=[];
+  renderTestQuestion();
+}
+function renderTestQuestion(){
+  const ts=STATE.testState;
+  if(ts.current>=ts.questions.length){renderTestResults();return}
+  const n=ts.questions[ts.current];
+  const total=ts.questions.length;
+  document.getElementById('test-container').innerHTML=`
+    <div class="test-progress"><div class="test-progress-fill" style="width:${(ts.current/total)*100}%"></div></div>
+    <div class="test-q-num">Question ${ts.current+1} of ${total} · ${SUBJECTS[n.subject]?.label||''}</div>
+    <div class="test-question">${n.quiz.question}</div>
+    ${n.quiz.options.map((opt,i)=>`<button class="test-opt" onclick="answerTest(${i})">${opt}</button>`).join('')}`;
+}
+function answerTest(idx){
+  const ts=STATE.testState;
+  const n=ts.questions[ts.current];
+  const correct=idx===n.quiz.correctIndex;
+  ts.answers.push({nodeId:n.id,chosen:idx,correct});
+  if(correct){STATE.masteredIds.add(n.id);STATE.exploredIds.add(n.id);savePersist()}
+  // Show feedback
+  document.querySelectorAll('.test-opt').forEach((btn,i)=>{
+    btn.disabled=true;
+    if(i===n.quiz.correctIndex) btn.classList.add('correct');
+    else if(i===idx && !correct) btn.classList.add('wrong');
+  });
+  setTimeout(()=>{ts.current++;renderTestQuestion()},1200);
+}
+function renderTestResults(){
+  const ts=STATE.testState;
+  const correct=ts.answers.filter(a=>a.correct).length;
+  const total=ts.answers.length;
+  // Cross-grade insights
+  const crossGrade=ts.answers.filter(a=>{
+    const n=NODE_MAP[a.nodeId];
+    return a.correct && n && n.standard>ts.grade;
+  });
+  const gaps=ts.answers.filter(a=>!a.correct).map(a=>NODE_MAP[a.nodeId]).filter(Boolean);
+  const mastered=ts.answers.filter(a=>a.correct).map(a=>NODE_MAP[a.nodeId]).filter(Boolean);
+
+  document.getElementById('test-container').innerHTML=`
+  <div class="test-results">
+    <div class="test-score">${correct}/${total}</div>
+    <div class="test-score-label">concepts demonstrated</div>
+    <canvas class="result-mini-canvas" id="result-canvas" width="500" height="300"></canvas>
+    ${crossGrade.length?`<div class="insight-card"><span class="insight-icon">&#10024;</span>
+      <div class="insight-text">Cross-grade insight: You demonstrated understanding of ${crossGrade.length} concept${crossGrade.length>1?'s':''} beyond Grade ${ts.grade}!</div></div>`:''}
+    ${gaps.length?`<div class="insight-card"><span class="insight-icon">&#9888;</span>
+      <div class="insight-text">${gaps.length} concept${gaps.length>1?'s':''} need review: ${gaps.slice(0,3).map(g=>g.label).join(', ')}${gaps.length>3?' and more':''}</div></div>`:''}
+    <div style="display:flex;gap:12px;justify-content:center;margin-top:16px">
+      <button class="test-start" onclick="renderTestSetup()">Try Again</button>
+      <button class="test-start" style="background:var(--glass);color:var(--cream);border:1px solid var(--border)" onclick="showView('world')">Explore Gaps</button>
+    </div>
+  </div>`;
+  // Draw mini constellation
+  drawResultConstellation(mastered, gaps);
+}
+function drawResultConstellation(mastered, gaps){
+  const c=document.getElementById('result-canvas');
+  if(!c)return;
+  const ctx2=c.getContext('2d');
+  const w=c.width, h=c.height;
+  ctx2.fillStyle='#050510';
+  ctx2.fillRect(0,0,w,h);
+  const allNodes=[...mastered,...gaps];
+  if(!allNodes.length)return;
+  // simple force layout
+  const positions=allNodes.map((n,i)=>({x:w/2+(Math.cos(i*0.7)*120*(1+Math.random()*0.5)), y:h/2+(Math.sin(i*0.7)*80*(1+Math.random()*0.5)), n}));
+  positions.forEach(p=>{
+    const isMastered=mastered.includes(p.n);
+    const color=isMastered?'#00E5CC':'#FF4D8D';
+    const rgb=hexToRgb(color);
+    // glow
+    const g=ctx2.createRadialGradient(p.x,p.y,0,p.x,p.y,20);
+    g.addColorStop(0,`rgba(${rgb},0.3)`);
+    g.addColorStop(1,'transparent');
+    ctx2.fillStyle=g;
+    ctx2.beginPath();ctx2.arc(p.x,p.y,20,0,Math.PI*2);ctx2.fill();
+    // body
+    const bg=ctx2.createRadialGradient(p.x,p.y,0,p.x,p.y,6);
+    bg.addColorStop(0,'rgba(255,255,255,0.9)');
+    bg.addColorStop(1,`rgba(${rgb},0.5)`);
+    ctx2.fillStyle=bg;
+    ctx2.beginPath();ctx2.arc(p.x,p.y,6,0,Math.PI*2);ctx2.fill();
+    // label
+    ctx2.font='9px DM Sans';
+    ctx2.textAlign='center';
+    ctx2.fillStyle='rgba(240,237,230,0.7)';
+    ctx2.fillText(p.n.label,p.x,p.y+16);
+  });
+}
+
+// ==================== DASHBOARD ====================
+function renderDashboard(){
+  // Simulate some mastery data if empty
+  if(STATE.masteredIds.size<10){
+    const sample=NODES.sort(()=>Math.random()-0.5).slice(0,45);
+    sample.forEach(n=>{STATE.masteredIds.add(n.id);STATE.exploredIds.add(n.id)});
+    // Simulate some journey
+    if(STATE.journeyPath.length<5){
+      STATE.journeyPath=sample.slice(0,12).map(n=>n.id);
+    }
+    savePersist();
+  }
+  const explored=STATE.exploredIds.size;
+  const mastered=STATE.masteredIds.size;
+
+  // Curiosity score
+  const curiosityPct=Math.round(explored/NODES.length*100);
+  const curiosityLabel=curiosityPct>40?'Galaxy Navigator':curiosityPct>20?'Knowledge Seeker':curiosityPct>8?'Star Gazer':'Budding Explorer';
+
+  // Mastery rate (of explored)
+  const masteryOfExplored=explored>0?Math.round(mastered/explored*100):0;
+
+  // Cross-grade reach
+  const grades=new Set();
+  STATE.exploredIds.forEach(id=>{const n=NODE_MAP[id];if(n)grades.add(n.standard)});
+
+  // Strongest subject
+  const subCountsMast={};
+  const subCountsExpl={};
+  const subTotals={};
+  NODES.forEach(n=>{subTotals[n.subject]=(subTotals[n.subject]||0)+1});
+  STATE.masteredIds.forEach(id=>{const n=NODE_MAP[id];if(n)subCountsMast[n.subject]=(subCountsMast[n.subject]||0)+1});
+  STATE.exploredIds.forEach(id=>{const n=NODE_MAP[id];if(n)subCountsExpl[n.subject]=(subCountsExpl[n.subject]||0)+1});
+  const strongest=Object.entries(subCountsMast).sort((a,b)=>b[1]-a[1])[0];
+
+  // Learning style
+  let styleLabel='Explorer', styleIcon='&#9733;', styleDesc='Starting to explore the knowledge universe.';
+  if(explored>=5){
+    // Check cross-subject in journey
+    const journeySubs=new Set();
+    let subSwitches=0;
+    let lastSub=null;
+    STATE.journeyPath.forEach(id=>{
+      const n=NODE_MAP[id];
+      if(n){
+        journeySubs.add(n.subject);
+        if(lastSub && lastSub!==n.subject) subSwitches++;
+        lastSub=n.subject;
+      }
+    });
+    const switchRate=STATE.journeyPath.length>1?subSwitches/(STATE.journeyPath.length-1):0;
+
+    if(masteryOfExplored>70){
+      styleLabel='Deep Diver'; styleIcon='&#9875;';
+      styleDesc='Tends to thoroughly master concepts before moving on. Shows focused, methodical learning.';
+    } else if(explored>NODES.length*0.3 && masteryOfExplored<40){
+      styleLabel='Wide Explorer'; styleIcon='&#9992;';
+      styleDesc='Loves to explore broadly across the knowledge map. Curiosity-driven learner who enjoys discovering new topics.';
+    } else if(switchRate>0.5 && journeySubs.size>=3){
+      styleLabel='Bridge Builder'; styleIcon='&#9878;';
+      styleDesc='Naturally connects concepts across different subjects. Shows strong interdisciplinary thinking.';
+    } else {
+      styleLabel='Cluster Completer'; styleIcon='&#10038;';
+      styleDesc='Prefers to complete clusters of related concepts. Builds solid foundations in specific topics.';
+    }
+  }
+
+  // Chapter clusters data
+  const chapterData={};
+  NODES.forEach(n=>{
+    const key=n.standard+'-'+n.chapter_title;
+    if(!chapterData[key]) chapterData[key]={chapter:n.chapter_title,grade:n.standard,subject:n.subject,total:0,mastered:0,explored:0};
+    chapterData[key].total++;
+    if(STATE.masteredIds.has(n.id)) chapterData[key].mastered++;
+    if(STATE.exploredIds.has(n.id)) chapterData[key].explored++;
+  });
+  const topChapters=Object.values(chapterData).filter(c=>c.explored>0).sort((a,b)=>b.explored-a.explored).slice(0,5);
+
+  // Knowledge bridges
+  const bridges=[];
+  EDGES.forEach(e=>{
+    if(bridges.length>=8) return;
+    const src=NODE_MAP[e.from], tgt=NODE_MAP[e.to];
+    if(!src||!tgt) return;
+    if(src.subject!==tgt.subject && STATE.exploredIds.has(e.from) && STATE.exploredIds.has(e.to)){
+      if(!bridges.find(b=>(b.from===e.from&&b.to===e.to)||(b.from===e.to&&b.to===e.from))){
+        bridges.push({from:e.from,to:e.to,srcLabel:src.label,tgtLabel:tgt.label,
+          srcSub:src.subject,tgtSub:tgt.subject});
+      }
+    }
+  });
+
+  // Narrative
+  const strongestSubLabel=strongest?SUBJECTS[strongest[0]]?.label:'various subjects';
+  const strongestPct=strongest&&subTotals[strongest[0]]?Math.round(strongest[1]/subTotals[strongest[0]]*100):0;
+  const topCh=topChapters[0];
+  const topChPct=topCh?Math.round(topCh.mastered/topCh.total*100):0;
+  const narrative=`Learner Alpha has explored ${explored} concepts across ${grades.size} grade level${grades.size>1?'s':''}. `+
+    (strongest?`They show strong curiosity in ${strongestSubLabel}, having mastered ${strongestPct}% of its concepts. `:'') +
+    `Their learning style is <strong>${styleLabel}</strong> \u2014 ${styleDesc} `+
+    (topCh?`Their most explored chapter is ${topCh.chapter} (Grade ${topCh.grade}) with ${topChPct}% mastery. `:'') +
+    (bridges.length?`They\u2019ve made ${bridges.length} cross-subject connection${bridges.length>1?'s':''}, showing interdisciplinary thinking.`:'');
+
+  document.getElementById('dash-content').innerHTML=`
+    <!-- Hero Stats -->
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="stat-value" style="color:var(--physics)">${curiosityPct}</div>
+        <div class="stat-label">Curiosity Score</div>
+        <div class="stat-subtitle">${curiosityLabel}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" style="color:var(--biology)">${masteryOfExplored}%</div>
+        <div class="stat-label">Mastery Rate</div>
+        <div class="stat-subtitle">${mastered} of ${explored} explored</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" style="color:var(--realworld)">${grades.size}</div>
+        <div class="stat-label">Grades Reached</div>
+        <div class="stat-subtitle">of 5 grade levels</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" style="color:${strongest?SUB_COLORS[strongest[0]]:'#fff'}">${strongest?SUBJECTS[strongest[0]]?.label:'\u2014'}</div>
+        <div class="stat-label">Strongest Area</div>
+        <div class="stat-subtitle">${strongest?strongest[1]+' concepts mastered':''}</div>
+      </div>
+    </div>
+
+    <!-- Curiosity Map + Learning Style -->
+    <div class="dash-two-col dash-section">
+      <div class="curiosity-card">
+        <div class="dash-card-title">Curiosity Map</div>
+        <canvas id="radar-canvas" width="300" height="300" style="display:block;margin:0 auto"></canvas>
+        <div style="font-size:10px;color:var(--muted);margin-top:8px">Solid = mastered &middot; Dashed = explored</div>
+      </div>
+      <div class="style-card">
+        <span class="style-icon">${styleIcon}</span>
+        <div class="style-label">${styleLabel}</div>
+        <div class="style-desc">${styleDesc}</div>
+        <div class="style-basis">Based on ${explored} explored concepts &middot; ${masteryOfExplored}% mastery rate</div>
+      </div>
+    </div>
+
+    <!-- Journey Timeline -->
+    <div class="dash-section">
+      <div class="timeline-card">
+        <div class="dash-card-title">Learning Journey \u2014 The Path Taken</div>
+        <canvas id="timeline-canvas" width="800" height="150" style="width:100%;display:block"></canvas>
+      </div>
+    </div>
+
+    <!-- Cluster Completion + Knowledge Bridges -->
+    <div class="dash-two-col dash-section">
+      <div class="dash-card">
+        <div class="dash-card-title">Chapter Deep-Dives</div>
+        ${topChapters.length?topChapters.map(ch=>{
+          const pct=ch.total?Math.round(ch.mastered/ch.total*100):0;
+          const c=SUB_COLORS[ch.subject]||'#fff';
+          return `<div class="cluster-item">
+            <div class="cluster-info">
+              <div class="cluster-title">${ch.chapter}</div>
+              <div class="cluster-sub">Grade ${ch.grade} &middot; ${SUBJECTS[ch.subject]?.label||''}</div>
+            </div>
+            <div class="cluster-bar"><div class="cluster-fill" style="width:${pct}%;background:${c}"></div></div>
+            <div class="cluster-pct" style="color:${c}">${pct}%</div>
+          </div>`;
+        }).join(''):'<div style="font-size:12px;color:var(--muted)">No chapters explored yet.</div>'}
+      </div>
+      <div class="dash-card">
+        <div class="dash-card-title">Knowledge Bridges</div>
+        ${bridges.length?bridges.slice(0,8).map(b=>`<div class="bridge-item">
+          <span style="color:${SUB_COLORS[b.srcSub]}">${b.srcLabel}</span>
+          <span class="bridge-arrow">&harr;</span>
+          <span style="color:${SUB_COLORS[b.tgtSub]}">${b.tgtLabel}</span>
+        </div>`).join(''):'<div style="font-size:12px;color:var(--muted)">Explore concepts from multiple subjects to discover bridges!</div>'}
+      </div>
+    </div>
+
+    <!-- Narrative -->
+    <div class="narrative-card">
+      <div class="dash-card-title">Learner Summary</div>
+      <div class="narrative-text">${narrative}</div>
+    </div>`;
+
+  // Draw radar chart
+  setTimeout(()=>drawRadarChart(subCountsExpl,subCountsMast,subTotals),50);
+  // Draw timeline
+  setTimeout(()=>drawJourneyTimeline(),50);
+}
+
+function drawRadarChart(explData,mastData,totals){
+  const c=document.getElementById('radar-canvas');
+  if(!c) return;
+  const ctx2=c.getContext('2d');
+  const w=c.width, h=c.height;
+  const cx=w/2, cy=h/2, maxR=110;
+  ctx2.fillStyle='#050510';
+  ctx2.fillRect(0,0,w,h);
+
+  const subjects=Object.keys(SUBJECTS);
+  const n=subjects.length;
+  const angleStep=Math.PI*2/n;
+
+  // Grid rings
+  [0.25,0.5,0.75,1].forEach(ring=>{
+    ctx2.beginPath();
+    for(let i=0;i<=n;i++){
+      const a=-Math.PI/2+i*angleStep;
+      const x=cx+Math.cos(a)*maxR*ring;
+      const y=cy+Math.sin(a)*maxR*ring;
+      i===0?ctx2.moveTo(x,y):ctx2.lineTo(x,y);
+    }
+    ctx2.strokeStyle='rgba(255,255,255,0.06)';
+    ctx2.lineWidth=0.5;
+    ctx2.stroke();
+  });
+
+  // Axes + labels
+  subjects.forEach((sub,i)=>{
+    const a=-Math.PI/2+i*angleStep;
+    const x=cx+Math.cos(a)*maxR;
+    const y=cy+Math.sin(a)*maxR;
+    ctx2.beginPath();
+    ctx2.moveTo(cx,cy);
+    ctx2.lineTo(x,y);
+    ctx2.strokeStyle='rgba(255,255,255,0.08)';
+    ctx2.lineWidth=0.5;
+    ctx2.stroke();
+    // Label
+    const lx=cx+Math.cos(a)*(maxR+18);
+    const ly=cy+Math.sin(a)*(maxR+18);
+    ctx2.font='10px DM Sans';
+    ctx2.textAlign='center';
+    ctx2.textBaseline='middle';
+    ctx2.fillStyle=SUB_COLORS[sub];
+    ctx2.fillText(SUBJECTS[sub].label,lx,ly);
+  });
+
+  // Explored polygon (dashed)
+  const explPts=subjects.map((sub,i)=>{
+    const val=totals[sub]?(explData[sub]||0)/totals[sub]:0;
+    const a=-Math.PI/2+i*angleStep;
+    return {x:cx+Math.cos(a)*maxR*val, y:cy+Math.sin(a)*maxR*val};
+  });
+  ctx2.beginPath();
+  explPts.forEach((p,i)=>i===0?ctx2.moveTo(p.x,p.y):ctx2.lineTo(p.x,p.y));
+  ctx2.closePath();
+  ctx2.fillStyle='rgba(255,255,255,0.04)';
+  ctx2.fill();
+  ctx2.setLineDash([4,4]);
+  ctx2.strokeStyle='rgba(255,255,255,0.3)';
+  ctx2.lineWidth=1.5;
+  ctx2.stroke();
+  ctx2.setLineDash([]);
+
+  // Mastered polygon (solid)
+  const mastPts=subjects.map((sub,i)=>{
+    const val=totals[sub]?(mastData[sub]||0)/totals[sub]:0;
+    const a=-Math.PI/2+i*angleStep;
+    return {x:cx+Math.cos(a)*maxR*val, y:cy+Math.sin(a)*maxR*val};
+  });
+  ctx2.beginPath();
+  mastPts.forEach((p,i)=>i===0?ctx2.moveTo(p.x,p.y):ctx2.lineTo(p.x,p.y));
+  ctx2.closePath();
+  ctx2.fillStyle='rgba(0,229,204,0.08)';
+  ctx2.fill();
+  ctx2.strokeStyle='rgba(0,229,204,0.6)';
+  ctx2.lineWidth=2;
+  ctx2.stroke();
+
+  // Dots at vertices
+  mastPts.forEach((p,i)=>{
+    const sub=subjects[i];
+    ctx2.beginPath();
+    ctx2.arc(p.x,p.y,4,0,Math.PI*2);
+    ctx2.fillStyle=SUB_COLORS[sub];
+    ctx2.fill();
+    ctx2.strokeStyle='rgba(255,255,255,0.5)';
+    ctx2.lineWidth=1;
+    ctx2.stroke();
+  });
+}
+
+function drawJourneyTimeline(){
+  const c=document.getElementById('timeline-canvas');
+  if(!c) return;
+  const ctx2=c.getContext('2d');
+  const w=c.width, h=c.height;
+  ctx2.fillStyle='#050510';
+  ctx2.fillRect(0,0,w,h);
+
+  const journey=STATE.journeyPath;
+  if(journey.length<2){
+    ctx2.font='12px DM Sans';
+    ctx2.textAlign='center';
+    ctx2.fillStyle='rgba(255,255,255,0.2)';
+    ctx2.fillText('Start exploring concepts to see your journey here',w/2,h/2);
+    return;
+  }
+
+  const subjects=Object.keys(SUBJECTS);
+  const laneH=h/subjects.length;
+  const margin=80;
+  const stepW=Math.min(30,(w-margin*2)/(journey.length-1));
+
+  // Swim lane labels
+  subjects.forEach((sub,i)=>{
+    const y=i*laneH+laneH/2;
+    ctx2.font='9px DM Sans';
+    ctx2.textAlign='right';
+    ctx2.fillStyle=SUB_COLORS[sub];
+    ctx2.fillText(SUBJECTS[sub].label,margin-8,y+3);
+    // Lane line
+    ctx2.beginPath();
+    ctx2.moveTo(margin,y);
+    ctx2.lineTo(w-20,y);
+    ctx2.strokeStyle='rgba(255,255,255,0.03)';
+    ctx2.lineWidth=1;
+    ctx2.stroke();
+  });
+
+  // Journey dots and lines
+  const positions=journey.map((id,i)=>{
+    const n=NODE_MAP[id];
+    if(!n) return null;
+    const subIdx=subjects.indexOf(n.subject);
+    const x=margin+i*stepW;
+    const y=subIdx*laneH+laneH/2;
+    return {x,y,n,id};
+  }).filter(Boolean);
+
+  // Lines
+  for(let i=0;i<positions.length-1;i++){
+    const p1=positions[i], p2=positions[i+1];
+    ctx2.beginPath();
+    ctx2.moveTo(p1.x,p1.y);
+    ctx2.lineTo(p2.x,p2.y);
+    ctx2.strokeStyle='rgba(255,255,255,0.15)';
+    ctx2.lineWidth=1;
+    ctx2.stroke();
+  }
+
+  // Dots
+  positions.forEach(p=>{
+    const isMast=STATE.masteredIds.has(p.id);
+    const c2=SUB_COLORS[p.n.subject];
+    const rgb2=hexToRgb(c2);
+    ctx2.beginPath();
+    ctx2.arc(p.x,p.y,4,0,Math.PI*2);
+    if(isMast){
+      ctx2.fillStyle=c2;
+      ctx2.fill();
+    } else {
+      ctx2.strokeStyle=c2;
+      ctx2.lineWidth=1.5;
+      ctx2.stroke();
+    }
+  });
+}
+
+// ==================== CHAT ====================
+const MOCK_RESPONSES = {
+  'friction': "Friction is a force that opposes relative motion between two surfaces in contact. There are four types: static (prevents motion from starting), kinetic (acts on moving objects), rolling (much less than sliding — why wheels changed everything), and fluid friction (resistance in liquids and gases). The key formula is f = μN, where μ is the coefficient of friction and N is the normal force.",
+  'force': "A force is simply a push or pull on an object. Forces are vectors — they have both magnitude and direction. Newton's second law tells us F = ma (force equals mass times acceleration). Forces can change an object's speed, direction, or shape. The SI unit is the Newton (N).",
+  'motion': "Motion is the change in position of an object over time. It's always relative — you're moving at about 1,670 km/h right now due to Earth's rotation, but you feel stationary! Key quantities: displacement (how far from start), velocity (speed with direction), and acceleration (rate of velocity change).",
+  'photosynthesis': "Photosynthesis is the process by which green plants convert light energy into chemical energy. The basic equation is: 6CO₂ + 6H₂O + light → C₆H₁₂O₆ + 6O₂. It happens in chloroplasts, specifically using chlorophyll which absorbs light. This process is fundamental to almost all life on Earth — it produces both food and oxygen.",
+  'chemical': "Chemical reactions involve the rearrangement of atoms to form new substances. Key indicators include: change in colour, evolution of gas, change in temperature, and formation of precipitate. The Law of Conservation of Mass tells us that atoms are neither created nor destroyed — they just rearrange.",
+  'dna': "DNA (Deoxyribonucleic Acid) carries the genetic instructions for all living organisms. It has a double-helix structure discovered by Watson and Crick. The four bases — Adenine, Thymine, Guanine, and Cytosine — pair up (A-T, G-C) to encode information. DNA replication ensures genetic information passes to new cells.",
+  'electricity': "Electricity involves the flow of electric charge, typically electrons, through a conductor. Key concepts include voltage (the 'push'), current (the flow rate, measured in Amperes), and resistance (opposition to flow, measured in Ohms). Ohm's Law: V = IR. Circuits can be series or parallel.",
+  'gravity': "Gravity is the universal force of attraction between all objects with mass. Newton's law: F = Gm₁m₂/r². On Earth's surface, gravitational acceleration is about 9.8 m/s². It keeps planets in orbit, causes tides, and is why things fall when you drop them.",
+  'atom': "An atom is the smallest unit of an element that retains its chemical properties. It consists of a nucleus (protons + neutrons) surrounded by electrons in energy levels. The atomic number (protons) defines the element. Most of an atom is empty space — if the nucleus were a marble, the atom would be the size of a football stadium.",
+  'cell': "The cell is the fundamental unit of life. All living organisms are made of cells. Key parts: cell membrane (boundary), nucleus (control centre with DNA), mitochondria (energy production), and ribosomes (protein synthesis). Plant cells additionally have cell walls and chloroplasts.",
+  'energy': "Energy is the capacity to do work. It exists in many forms: kinetic (motion), potential (stored), thermal (heat), chemical, electrical, nuclear, and light. The Law of Conservation of Energy states energy cannot be created or destroyed, only transformed from one form to another.",
+  'acid': "Acids are substances that produce H⁺ ions in solution. They taste sour, turn litmus red, and have pH < 7. Bases produce OH⁻ ions, taste bitter, feel slippery, and have pH > 7. When an acid reacts with a base, they neutralize each other to form salt and water.",
+  'heredity': "Heredity is the passing of traits from parents to offspring through genes. Mendel's laws describe how traits are inherited: dominant traits mask recessive ones, and genes segregate independently during reproduction. DNA carries this genetic information in the form of genes on chromosomes.",
+};
+function toggleChat(){
+  STATE.chatOpen=!STATE.chatOpen;
+  document.getElementById('chat-panel').classList.toggle('open',STATE.chatOpen);
+  if(STATE.chatOpen && !document.getElementById('chat-messages').children.length){
+    addChatMessage('ai','Welcome to Noumena AI! I can help explain any concept you see on the knowledge map. Try asking about friction, photosynthesis, DNA, or any topic.');
+  }
+}
+function addChatMessage(type, text){
+  const msgs=document.getElementById('chat-messages');
+  const div=document.createElement('div');
+  div.className='chat-msg '+type;
+  div.innerHTML=`<div class="chat-bubble">${text}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+function sendChat(){
+  const input=document.getElementById('chat-input');
+  const text=input.value.trim();
+  if(!text)return;
+  input.value='';
+  addChatMessage('user',text);
+  // Show typing
+  const msgs=document.getElementById('chat-messages');
+  const typing=document.createElement('div');
+  typing.className='chat-msg ai';
+  typing.id='chat-typing';
+  typing.innerHTML='<div class="typing-dots"><span></span><span></span><span></span></div>';
+  msgs.appendChild(typing);
+  msgs.scrollTop=msgs.scrollHeight;
+  // Find response
+  setTimeout(()=>{
+    typing.remove();
+    const lower=text.toLowerCase();
+    let response=null;
+    // Check mock responses
+    for(const[key,val] of Object.entries(MOCK_RESPONSES)){
+      if(lower.includes(key)){response=val;break}
+    }
+    // Check if it matches a concept name
+    if(!response){
+      const match=NODES.find(n=>lower.includes(n.label.toLowerCase()));
+      if(match) response=`<strong>${match.label}</strong> (Grade ${match.standard}, ${SUBJECTS[match.subject]?.label}): ${match.brief_detail}`;
+    }
+    if(!response) response="I can help explain concepts from the knowledge map. Try asking about specific topics like friction, chemical reactions, DNA, electricity, or photosynthesis. You can also click any concept on the graph and ask me about it!";
+    addChatMessage('ai',response);
+  },1500);
+}
+
+// ==================== INIT ====================
+function init(){
+  initData();
+  initHomeCanvas();
+  showView('home');
+}
+window.addEventListener('load', init);
+window.addEventListener('resize',()=>{
+  if(STATE.view==='home')initHomeCanvas();
+});
+</script>
+</body>
+</html>
